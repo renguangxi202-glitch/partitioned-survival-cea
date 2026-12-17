@@ -1,0 +1,39 @@
+name: Reproduce analysis
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  reproduce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::survival
+            any::flexsurv
+            any::ggplot2
+            any::patchwork
+
+      - name: Run full pipeline (prepare -> fits -> PSM -> figures)
+        run: Rscript R/run_all.R
+
+      - name: Run output checks
+        run: Rscript tests/check_outputs.R
+
+      - name: Upload tables and figures
+        uses: actions/upload-artifact@v4
+        with:
+          name: outputs
+          path: outputs/
+          retention-days: 14
